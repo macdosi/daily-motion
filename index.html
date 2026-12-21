@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#faf9f4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="icon180.png">
+<link rel="icon" href="icon192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>תנועה יומית</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;background:#faf9f4;color:#163f36;max-width:580px;font:16px -apple-system,BlinkMacSystemFont,Arial,sans-serif;padding:calc(18px + env(safe-area-inset-top)) 18px calc(110px + env(safe-area-inset-bottom))}
+button,input,a{font:inherit;color:inherit;touch-action:manipulation}button,a{cursor:pointer;border:0;background:none;padding:0;text-decoration:none}button:active{transform:scale(.97)}
+header,.flex,.row,nav,.week,.line{display:flex;align-items:center;gap:10px}header{font-size:22px;font-weight:750;letter-spacing:-.7px;margin:2px 0 21px}header img{border-radius:12px;width:37px}#date{margin-inline-start:auto;font-size:14px;letter-spacing:0;font-weight:500;color:#526860}
+.week,nav,.line{justify-content:space-between}.week{margin-bottom:17px;gap:3px}.week button{flex:1;border-radius:17px;display:grid;place-items:center;gap:4px;padding:7px 0;color:#60746a;font-size:13px}.week b{font-size:17px}.week i{height:5px;width:5px;border-radius:50%}.week .on,nav .on,.primary,.done .check{background:#154d41;color:white}.week .on i{background:#ffc283}.week .logged i{background:#63b79a}.week :disabled{opacity:.5;cursor:default}
+.hero{border-radius:26px;background:#f7e6cd url(hills.svg) center/100% 100%;padding:24px 20px;height:181px;display:flex;align-items:flex-start;flex-direction:column;justify-content:center}
+h1,h2,p{margin:0}h1{font-size:clamp(24px,7vw,32px);letter-spacing:-1px;margin:6px 0 14px}h2{font-size:20px;letter-spacing:-.4px}.tag{font-size:14px;font-weight:600}.track{display:flex;gap:4px;width:48%;margin-top:10px}.track i{height:7px;background:#fff9e9;border-radius:9px;flex:1}.track i.full{background:#1c6552}.line{margin:24px 2px 13px}small,.sub{font-size:14px;color:#607469}.row{background:white;border:1px solid #edece5;box-shadow:0 3px 9px #323f2705;border-radius:20px;margin:9px 0;width:100%;padding:12px;text-align:right;min-height:75px;gap:13px}
+.tile,.check,.round{display:grid;place-items:center;flex-shrink:0}.tile{width:49px;height:49px;border-radius:16px;background:#e0eee4;color:#225747}.tile.alt{background:#fbe9d9;color:#924828}.tile svg{width:38px;height:38px}.check{border:1.7px solid #c7d2cb;border-radius:50%;width:29px;height:29px;margin-inline-start:auto}.done{background:#edf5ed}.done .check{border:none}.done strong{text-decoration:line-through}.row strong{font-size:18px}.row small{display:block;margin-top:4px}.count{margin-inline-start:auto;background:#f3f5ef;border-radius:14px;padding:9px 13px;font-weight:bold}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);background:#faf9f4f7;width:min(100%,580px);padding:10px 17px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #e9e9e0;gap:4px}nav button{display:flex;flex:1;align-items:center;justify-content:center;gap:6px;padding:13px 0;border-radius:23px;font-size:14px;font-weight:bold}
+svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+dialog{width:min(92%,430px);border:none;border-radius:24px;padding:24px;color:inherit;text-align:center}dialog::backdrop{background:#092e2880}dialog .line{margin-top:0}.round{width:45px;height:45px;background:#eef2ea;border-radius:50%;font-size:24px}
+input{max-width:100%;border:1px solid #ced8cf;padding:13px;border-radius:14px;background:white;text-align:center}#qty{width:48%;font-size:36px;font-weight:bold;direction:ltr}.step{justify-content:center;margin:20px auto}.primary,.secondary{display:block;text-align:center;width:100%;border-radius:15px;padding:15px;font-weight:bold;margin-top:14px}.secondary{background:#e7efe6}.card{padding:20px;background:white;border-radius:21px;margin:14px 0;line-height:1.55}.card p{margin:10px 0;color:#50695e}.record{padding:10px 0;border-bottom:1px solid #eee}.record:last-child{border:none}.record span{margin-inline-start:auto}#error{background:#ffebd9;color:#854829}#error:empty{display:none}#error{padding:12px}
+@media(max-width:365px){body{padding-inline:12px}.hero{padding:15px}nav button{font-size:12px}.row{gap:9px}}
+</style>
+<header><img src="icon180.png" alt="">תנועה יומית<span id="date"></span></header>
+<div id="error" role="alert"></div>
+<main></main><nav></nav>
+<dialog id="editor"><form id="entry">
+<div class="line"><h2 id="exercise"></h2><button type="button" class="round" onclick="editor.close()" aria-label="סגירה">×</button></div>
+<p id="prev"></p>
+<div class="flex step"><button type="button" class="round" onclick="qty.stepDown()">−</button><input id="qty" type="number" inputmode="numeric" min="1" max="99999" required aria-label="כמות"><button type="button" class="round" onclick="qty.stepUp()">+</button></div>
+<p id="unit"></p><button class="primary">שמירה וסימון ביצוע</button>
+<button type="button" id="undo" style="margin-top:18px">ביטול הסימון</button>
+</form></dialog>
+<script src="planner.js"></script><script src="app.js"></script>
+</html>
