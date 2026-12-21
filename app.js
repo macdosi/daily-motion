@@ -51,13 +51,57 @@ function home(){
  `<div class="line"><h2>התרגילים שלי</h2><small>${n-count? 'נותרו '+(n-count):'הכול בוצע ✓'}</small></div>`+
  items.map(({name,id,g,unit,value,last,due})=>{
  let label=value?(unit?value+' '+unit:'בוצע'):(unit?(last?'בפעם הקודמת '+last+' '+unit:'הזנת '+(id===7?'זמן בשניות':'חזרות')):due?'היום בתעדוף':'סימון ביצוע')
- return `<button class="row ${value?'done':''}" onclick="edit(${id})" aria-pressed="${!!value}"><span class="tile ${g?'alt':''}">${pose(id)}</span><span><strong>${name}</strong><small>${label}</small></span>${unit&&!value?'<span class="count">＋</span>':'<span class="check">'+(value?tick:'')+'</span>'}</button>`
+ if(id===7&&!value)label=last?'סטופר · בפעם הקודמת '+last+' שניות':'פתיחת סטופר'
+ return `<button class="row ${value?'done':''}" onclick="edit(${id})" aria-pressed="${!!value}"><span class="tile ${g?'alt':''}">${pose(id)}</span><span><strong>${name}</strong><small>${label}</small></span>${unit&&!value?'<span class="count">'+(id===7?svg('M3 14a9 9 0 1 0 18 0a9 9 0 1 0-18 0M10 2h4m-2 0v3m7 2 2-2m-9 9 3-4'):'＋')+'</span>':'<span class="check">'+(value?tick:'')+'</span>'}</button>`
  }).join('')}`
 }
 function refresh(){
  if(day()===today)return false
  today=day();$('#editor').close();go(0);return true
 }
+let timer,started
+function setWatch(mode){
+ clearInterval(timer)
+ const running=mode==='running', manual=mode==='manual', stopped=mode==='stopped'
+ const hang=selected.id===7
+ $('#editor').classList.toggle('timing',!manual)
+ $('#watch').hidden=!hang
+ $('#qty').readOnly=!manual
+ $('#toggle').hidden=stopped
+ $('#toggle').textContent=running?'עצירה':'התחלה'
+ $('#toggle').classList.toggle('stop',running)
+ $('#resetWatch').hidden=!stopped
+ $('#manual').hidden=running||manual
+ $('#submitEntry').hidden=!manual&&!stopped
+ $('#submitEntry').disabled=running||(!manual&&!Number($('#qty').value))
+ $('#undo').hidden=!selected.value||running
+}
+function resetWatch(){
+ $('#qty').value=0
+ setWatch('ready')
+}
+function updateSeconds(){
+ $('#qty').value=Math.max(0,Math.floor((Date.now()-started)/1000))
+}
+$('#toggle').onclick=()=>{
+ if(refresh())return
+ if($('#toggle').classList.contains('stop')){
+   updateSeconds()
+   setWatch('stopped')
+ }else{
+   started=Date.now()
+   setWatch('running')
+   updateSeconds()
+   timer=setInterval(updateSeconds,100)
+ }
+}
+$('#resetWatch').onclick=resetWatch
+$('#manual').onclick=()=>{
+ setWatch('manual')
+ if(!Number($('#qty').value))$('#qty').value=selected.value||selected.last||''
+ $('#qty').focus();$('#qty').select()
+}
+$('#editor').onclose=()=>clearInterval(timer)
 function edit(id){
  if(refresh())return
  selected=plan(log,today).find(x=>x.id===id)
@@ -67,8 +111,10 @@ function edit(id){
  $('#prev').textContent=last?'בפעם הקודמת '+last+' '+unit+' · אפשר לשמור על אותו קצב':'הפעם הראשונה שלך בתרגיל'
  $('#unit').textContent=unit
  $('#qty').value=value||last||''
- $('#undo').hidden=!value
- $('#editor').showModal();$('#qty').focus();$('#qty').select()
+ if(id===7)resetWatch()
+ else setWatch('manual')
+ $('#editor').showModal()
+ if(id!==7){$('#qty').focus();$('#qty').select()}
 }
 function persist(next){
  try{localStorage.setItem(key,JSON.stringify(next));log=next;warn('');render();return true}
@@ -84,7 +130,7 @@ function save(v){
  $('#editor').close()
  if(persist(next)&&v&&plan(log,today).every(x=>x.value))window.scrollTo({top:0,behavior:'smooth'})
 }
-$('#entry').onsubmit=e=>{e.preventDefault();save($('#qty').valueAsNumber)}
+$('#entry').onsubmit=e=>{e.preventDefault();if(!$('#submitEntry').disabled)save($('#qty').valueAsNumber)}
 $('#undo').onclick=()=>save(null)
 function historyView(){
  const all=dates(),days=chosen==null?all.slice(0,limit):[chosen]
