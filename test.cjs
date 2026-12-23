@@ -23,3 +23,10 @@ for(let mask=0;mask<256;mask++){
 assert.equal(plan({1:{7:42}},10).at(-1).last,42)
 assert.equal(day(new Date(2026,0,1))-day(new Date(2025,11,31)),1)
 console.log('Planner passed')
+const mixed=[3,2,2,3,0,0,0,0]
+const allDone={0:log[0]}
+assert.deepEqual(plan(allDone,1,mixed),[])
+assert.deepEqual(plan(allDone,2,mixed).map(x=>x.id),[1,2,4,6])
+assert.equal(plan(allDone,3,mixed).length,8)
+assert.equal(plan({...allDone,2:{0:true}},2,mixed)[0].value,true)
+assert.deepEqual(plan(allDone,2,Array(8).fill(3)),[])

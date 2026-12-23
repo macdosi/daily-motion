@@ -35,8 +35,35 @@ function render(){
  $('nav').innerHTML=tabs.map(([name,path],i)=>`<button class="${page===i?'on':''}" onclick="go(${i})">${svg(path)}${name}</button>`).join('')
  $('main').innerHTML=[home,historyView,settings][page]()
 }
+const intervalKey='motion.intervals.v1'
+const validIntervals=a=>Array.isArray(a)&&a.length===exercises.length&&a.every(v=>[0,2,3].includes(v))
+let intervals=exercises.map(()=>0),previewOpen=false
+try{
+ const saved=JSON.parse(localStorage.getItem(intervalKey))
+ if(validIntervals(saved))intervals=saved
+}catch{warn('לא ניתן לקרוא את הגדרות התדירות.')}
+function saveIntervals(next){
+ try{localStorage.setItem(intervalKey,JSON.stringify(next));intervals=next;warn('');return true}
+ catch{warn('שמירת התדירות נכשלה.');return false}
+}
+function changeInterval(id,select){
+ const next=intervals.slice()
+ next[id]=Number(select.value)
+ if(!saveIntervals(next))select.value=intervals[id]
+}
+function preview(items){
+ const tomorrow=plan(log,today+1,intervals)
+ const pending=items.filter(x=>!x.value)
+ const fixed=tomorrow.filter(x=>!pending.some(y=>y.id===x.id))
+ return `<details ${previewOpen?'open':''} ontoggle="previewOpen=this.open">
+ <summary>הצצה למחר <small>${format(today+1,{weekday:'long',day:'numeric',month:'long'})}</small></summary>
+ <p><b>${pending.length?'אם תסיים את האימון היום':'האימון המתוכנן'}</b></p>
+ ${fixed.length?fixed.map(x=>x.name).join(' · '):'יום מנוחה'}
+ ${pending.length?`<p><b>רק אם לא תבצע היום</b><br>${pending.map(x=>x.name).join(' · ')}</p>`:''}
+ </details>`
+}
 function home(){
- const items=plan(log,today),n=items.length,count=items.filter(x=>x.value).length
+ const items=plan(log,today,intervals),n=items.length,count=items.filter(x=>x.value).length
  const groups=new Set(items.map(x=>x.g))
  const title=!n?'יום מנוחה':n===count?'האימון הושלם!':groups.size===2?(dates().some(d=>d<today)?'אימון משולב':'אימון פתיחה'):items[0].g?'משיכה וליבה':'דחיפה ויציבות'
  const start=today-dateOf(today).getUTCDay()
@@ -44,10 +71,11 @@ function home(){
   const d=start+i
   return `<button class="${d===today?'on':''} ${Object.keys(log[d]||{}).length?'logged':''}" ${d>today?'disabled':''} onclick="go(${d===today?0:1},${d})">${c}<b>${dateOf(d).getUTCDate()}</b><i></i></button>`
  }).join('')
- const status=!n?'מחר חוזרים לתנועה':count===n?'כל הכבוד, סיימת להיום':count?'יפה, ממשיכים בקצב שלך':'בקצב שלך'
+ const status=!n?'בקצב שלך':count===n?'כל הכבוד, סיימת להיום':count?'יפה, ממשיכים בקצב שלך':'בקצב שלך'
  return `<div class="week">${week}</div><section class="hero" aria-live="polite"><span class="tag">${status}</span><h1>${title}</h1>
  ${n?`<div><b>${count} מתוך ${n}</b> תרגילים</div><div class="track">${items.map((_,i)=>`<i class="${i<count?'full':''}"></i>`).join('')}</div>`:'זמן להתאושש'}</section>
- ${!n?'<div class="card">אתמול ביצעת את כל התרגילים. היום נחים כדי לשמור על יום הפסקה בין ביצועים של אותו תרגיל.</div>':
+ ${preview(items)}
+ ${!n?'<div class="card">היום אין תרגילים לפי זמני הביצוע והתדירות שבחרת.</div>':
  `<div class="line"><h2>התרגילים שלי</h2><small>${n-count? 'נותרו '+(n-count):'הכול בוצע ✓'}</small></div>`+
  items.map(({name,id,g,unit,value,last,due})=>{
  let label=value?(unit?value+' '+unit:'בוצע'):(unit?(last?'בפעם הקודמת '+last+' '+unit:'הזנת '+(id===7?'זמן בשניות':'חזרות')):due?'היום בתעדוף':'סימון ביצוע')
@@ -104,7 +132,7 @@ $('#manual').onclick=()=>{
 $('#editor').onclose=()=>clearInterval(timer)
 function edit(id){
  if(refresh())return
- selected=plan(log,today).find(x=>x.id===id)
+ selected=plan(log,today,intervals).find(x=>x.id===id)
  const {name,unit,value,last}=selected
  if(!unit)return save(value?null:true)
  $('#exercise').textContent=name
@@ -128,7 +156,7 @@ function save(v){
  const next={...log,[today]:row}
  if(!Object.keys(row).length)delete next[today]
  $('#editor').close()
- if(persist(next)&&v&&plan(log,today).every(x=>x.value))window.scrollTo({top:0,behavior:'smooth'})
+ if(persist(next)&&v&&plan(log,today,intervals).every(x=>x.value))window.scrollTo({top:0,behavior:'smooth'})
 }
 $('#entry').onsubmit=e=>{e.preventDefault();if(!$('#submitEntry').disabled)save($('#qty').valueAsNumber)}
 $('#undo').onclick=()=>save(null)
@@ -144,12 +172,16 @@ function historyView(){
  (chosen==null&&limit<all.length?'<button class="secondary" onclick="limit+=30;render()">ימים נוספים</button>':'')
 }
 function settings(){
- return `<h2>הגדרות</h2><section class="card"><h2>תזכורת יומית</h2><p>באיזו שעה נוח לך להתאמן?</p>
+ return `<h2>הגדרות</h2>
+ <section class="card"><h2>תדירות התרגילים</h2>
+ <p>במצב אוטומטי התרגיל חוזר כל יומיים או שלושה לפי הקבוצה שלו. אפשר לבחור מרווח קבוע מהביצוע האחרון. השינויים נשמרים מיד.</p>
+ ${exercises.map(([name],id)=>`<label class="frequency">${name}<select onchange="changeInterval(${id},this)">${[[0,'אוטומטי'],[2,'כל יומיים'],[3,'כל 3 ימים']].map(([v,label])=>`<option value="${v}" ${intervals[id]===v?'selected':''}>${label}</option>`).join('')}</select></label>`).join('')}
+ </section><section class="card"><h2>תזכורת יומית</h2><p>באיזו שעה נוח לך להתאמן?</p>
  <input type="time" id="time" value="18:00" aria-label="שעת תזכורת"><button class="primary" onclick="calendar()">הורדת תזכורת ליומן</button>
  <p>פתח את קובץ היומן והוסף את האירוע החוזר. בדוק שההתראה פעילה. כדי לשנות או לבטל, ערוך את הסדרה ביומן. התזכורת תופיע גם בימי מנוחה.</p></section>
  <section class="card"><h2>הנתונים שלך</h2><p>האימונים נשמרים רק כאן במכשיר. כדאי לגבות לפני מעבר לטלפון חדש או מחיקת נתוני האתר.</p>
  <button class="secondary" onclick="backup()">שמירת גיבוי</button><button class="secondary" onclick="$('#file').click()">שחזור מגיבוי</button><input hidden id="file" type="file" accept=".json,application/json" onchange="restore(this.files[0])"></section>
- <section class="card"><h2>איך נקבע האימון?</h2><p>מתחילים עם כל השמונה. תרגיל שבוצע אתמול נח היום. אחרי יומיים הוא חוזר ביום של הקבוצה שלו, ואחרי שלושה ימים הוא מופיע בכל מקרה, עד שתסמן שבוצע. אם דילגת על תרגילים, ייתכן אימון משולב.</p><p>לחיצה חוזרת מאפשרת לתקן את הסימון של היום.</p></section>`
+ <section class="card"><h2>איך נקבע האימון?</h2><p>מתחילים עם כל השמונה. תרגיל שבוצע אתמול נח היום. כשהגיע הזמן לתרגיל הוא נשאר ברשימה עד שתסמן שבוצע. אם דילגת על תרגילים, ייתכן אימון משולב.</p><p>לחיצה חוזרת מאפשרת לתקן את הסימון של היום.</p></section>`
 }
 function download(data,type,name){
  const link=document.createElement('a')
@@ -164,11 +196,12 @@ function calendar(){
  const stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z'
  download(['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Daily Motion//HE','BEGIN:VEVENT','UID:daily-motion-'+start+'@macdosi.github.io','DTSTAMP:'+stamp,'DTSTART:'+start,'DURATION:PT15M','RRULE:FREQ=DAILY','SUMMARY:תנועה יומית','DESCRIPTION:זמן לפתוח את תנועה ממסך הבית','URL:https://macdosi.github.io/daily-motion/','BEGIN:VALARM','TRIGGER:PT0S','ACTION:DISPLAY','DESCRIPTION:תנועה יומית','END:VALARM','END:VEVENT','END:VCALENDAR',''].join('\r\n'),'text/calendar;charset=utf-8','motion.ics')
 }
-function backup(){download(JSON.stringify({version:1,log}),'application/json','motion-'+today+'.json')}
+function backup(){download(JSON.stringify({version:1,log,intervals}),'application/json','motion-'+today+'.json')}
 async function restore(file){
  if(!file)return
  try{
  const data=JSON.parse(await file.text())
+ if(data.intervals!==undefined&&!validIntervals(data.intervals))throw Error()
  if(data.version!==1||!data.log||data.log.constructor!==Object)throw Error()
  for(const [d,row] of Object.entries(data.log)){
  if(!/^[1-9]\d{4}$/.test(d)||+d>today||row.constructor!==Object)throw Error()
@@ -176,10 +209,11 @@ async function restore(file){
  if(!/^[0-7]$/.test(id)||data.log[d-1]?.[id]||(+id<4?v!==true:!Number.isInteger(v)||v<1||v>99999))throw Error()
  }
  }
- if(confirm('להחליף את כל ההיסטוריה בגיבוי של '+Object.keys(data.log).length+' ימים?')&&persist(data.log))go(1)
+ if(confirm('לשחזר '+Object.keys(data.log).length+' ימי אימון במקום ההיסטוריה הקיימת?'+(data.intervals?' גם הגדרות התדירות יוחלפו.':''))&&persist(data.log)){if(data.intervals)saveIntervals(data.intervals);go(1)}
  }catch{alert('קובץ הגיבוי אינו תקין.')}
 }
-window.addEventListener('storage',e=>{if(e.key===key){$('#editor').close();log=JSON.parse(e.newValue||'{}');render()}})
+window.addEventListener('storage',e=>{if(e.key===intervalKey){const next=JSON.parse(e.newValue);if(validIntervals(next)){intervals=next;render()}}
+ if(e.key===key){$('#editor').close();log=JSON.parse(e.newValue||'{}');render()}})
 document.addEventListener('visibilitychange',refresh)
 window.addEventListener('pageshow',refresh)
 setInterval(refresh,15000)
