@@ -1,5 +1,5 @@
 const exercises = [
-  ['שיקו',0], ['עמידת ידיים',0], ['עמידת ראש',1], ['ריחוף',1],
+  ['שיקו',0,'חזרות'], ['עמידת ידיים',0], ['עמידת ראש',1], ['ריחוף',1],
   ['שכיבות סמיכה',0,'חזרות'], ['מתח',1,'חזרות'], ['מקבילים',0,'חזרות'], ['תלייה',1,'שניות'],
   ['אל סיט',1,'שניות']
 ]
@@ -16,7 +16,7 @@ function plan(log, today, intervals=[]) {
     const late=previous==null ? 0 : today-previous-interval
     if (previous===today-1) return []
     if (!value && late<0) return []
-    return [{id,name,g,unit,value,previous,last:log[previous]?.[id],late:value?0:late}]
+    return [{id,name,g,unit,value,previous,last:typeof log[previous]?.[id]==='number'?log[previous][id]:undefined,late:value?0:late}]
   }).sort((a,b)=>Number(!!a.value)-Number(!!b.value)||b.late-a.late)
 }
 if(typeof module!=='undefined') module.exports={day,plan}

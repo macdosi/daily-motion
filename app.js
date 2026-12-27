@@ -80,7 +80,7 @@ function home(){
  ${!n?'<div class="card">היום אין תרגילים לפי זמני הביצוע והתדירות שבחרת.</div>':
  `<div class="line"><h2>התרגילים שלי</h2><small>${n-count? 'נותרו '+(n-count):'הכול בוצע ✓'}</small></div>`+
  items.map(({name,id,g,unit,value,last,late})=>{
- let label=value?(unit?value+' '+unit:'בוצע'):(unit?(last?'בפעם הקודמת '+last+' '+unit:'הזנת '+(unit==='שניות'?'זמן בשניות':'חזרות')):'סימון ביצוע')
+ let label=value?(unit&&value!==true?value+' '+unit:'בוצע'):(unit?(last?'בפעם הקודמת '+last+' '+unit:'הזנת '+(unit==='שניות'?'זמן בשניות':'חזרות')):'סימון ביצוע')
  if(unit==='שניות'&&!value)label=last?'סטופר · בפעם הקודמת '+last+' שניות':'פתיחת סטופר'
  return `<button class="row ${value?'done':''}" onclick="edit(${id})" aria-pressed="${!!value}"><span class="tile ${g?'alt':''}">${pose(id)}</span><span><strong>${name}</strong>${late?'<small class="priority">בעדיפות · איחור של '+(late===1?'יום':late===2?'יומיים':late+' ימים')+'</small>':''}<small>${label}</small></span>${unit&&!value?'<span class="count">'+(unit==='שניות'?svg('M3 14a9 9 0 1 0 18 0a9 9 0 1 0-18 0M10 2h4m-2 0v3m7 2 2-2m-9 9 3-4'):'＋')+'</span>':'<span class="check">'+(value?tick:'')+'</span>'}</button>`
  }).join('')}`
@@ -138,9 +138,9 @@ function edit(id){
  const {name,unit,value,last}=selected
  if(!unit)return save(value?null:true)
  $('#exercise').textContent=name
- $('#prev').textContent=last?'בפעם הקודמת '+last+' '+unit+' · אפשר לשמור על אותו קצב':'הפעם הראשונה שלך בתרגיל'
+ $('#prev').textContent=last?'בפעם הקודמת '+last+' '+unit+' · אפשר לשמור על אותו קצב':(unit==='חזרות'?'הזן את מספר החזרות שביצעת':'מדידת זמן בשניות')
  $('#unit').textContent=unit
- $('#qty').value=value||last||''
+ $('#qty').value=value===true?'':value||last||''
  if(unit==='שניות')resetWatch()
  else setWatch('manual')
  $('#editor').showModal()
@@ -168,8 +168,8 @@ function historyView(){
  (days.map(d=>`<section class="card"><b>${format(d,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</b>
  ${Object.entries(log[d]||{}).map(([id,v])=>{
  const [name,,unit]=exercises[id],last=log[all.find(k=>k<d&&log[k][id])]?.[id]
- const diff=unit&&last?v-last:0
- return `<div class="record flex">${name}<span>${unit?v+' '+unit:tick}</span>${diff?'<small dir="ltr">'+(diff>0?'+':'')+diff+'</small>':''}</div>`
+ const diff=typeof v==='number'&&typeof last==='number'?v-last:0
+ return `<div class="record flex">${name}<span>${unit&&v!==true?v+' '+unit:v===true&&unit?'בוצע':tick}</span>${diff?'<small dir="ltr">'+(diff>0?'+':'')+diff+'</small>':''}</div>`
  }).join('')||'<p>לא נרשמו תרגילים ביום הזה.</p>'}</section>`).join('')||'<div class="card">כאן יופיעו התרגילים שסימנת, עם השינוי מהפעם הקודמת.</div>')+
  (chosen==null&&limit<all.length?'<button class="secondary" onclick="limit+=30;render()">ימים נוספים</button>':'')
 }
@@ -209,7 +209,7 @@ async function restore(file){
  for(const [d,row] of Object.entries(data.log)){
  if(!/^[1-9]\d{4}$/.test(d)||+d>today||row.constructor!==Object)throw Error()
  for(const [id,v] of Object.entries(row)){
- if(!/^\d$/.test(id)||+id>=exercises.length||data.log[d-1]?.[id]||(+id<4?v!==true:!Number.isInteger(v)||v<1||v>99999))throw Error()
+ if(!/^\d$/.test(id)||+id>=exercises.length||data.log[d-1]?.[id]||(v===true?+id>3:!exercises[id][2]||!Number.isInteger(v)||v<1||v>99999))throw Error()
  }
  }
  if(confirm('לשחזר '+Object.keys(data.log).length+' ימי אימון במקום ההיסטוריה הקיימת?'+(data.intervals?' גם הגדרות התדירות יוחלפו.':''))&&persist(data.log)){if(data.intervals)saveIntervals(data.intervals);go(1)}
