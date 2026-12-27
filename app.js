@@ -14,7 +14,8 @@ const poses=[
  [33,18,'M27 20 15 24 5 29v3M26 21l-4 5 5 6h4M3 34h34'],
  [20,13,'M4 5h32M10 5l2 12 8 2 8-2 2-12M20 19v8l-5 8m5-8 4 8'],
  [19,8,'M19 14l2 11-6 8h-5m9-18-7 2-2 8m9-10 8 2 2 8M5 25h9m12 0h9M8 25v10m24-10v10'],
- [20,15,'M4 5h32M11 5l4 15 5 1 5-1 4-15M20 21v6l-3 9m3-9 3 9']
+ [20,15,'M4 5h32M11 5l4 15 5 1 5-1 4-15M20 21v6l-3 9m3-9 3 9'],
+ [13,7,'M13 13v13h22l1-4M13 14 8 31h4m1-17 5 17h4M4 34h21']
 ]
 function pose(id){
  const [x,y,p]=poses[id]
@@ -36,10 +37,11 @@ function render(){
  $('main').innerHTML=[home,historyView,settings][page]()
 }
 const intervalKey='motion.intervals.v1'
+const expandIntervals=a=>Array.isArray(a)&&a.length===8?[...a,0]:a
 const validIntervals=a=>Array.isArray(a)&&a.length===exercises.length&&a.every(v=>[0,2,3].includes(v))
 let intervals=exercises.map(()=>0),previewOpen=false
 try{
- const saved=JSON.parse(localStorage.getItem(intervalKey))
+ const saved=expandIntervals(JSON.parse(localStorage.getItem(intervalKey)))
  if(validIntervals(saved))intervals=saved
 }catch{warn('לא ניתן לקרוא את הגדרות התדירות.')}
 function saveIntervals(next){
@@ -78,9 +80,9 @@ function home(){
  ${!n?'<div class="card">היום אין תרגילים לפי זמני הביצוע והתדירות שבחרת.</div>':
  `<div class="line"><h2>התרגילים שלי</h2><small>${n-count? 'נותרו '+(n-count):'הכול בוצע ✓'}</small></div>`+
  items.map(({name,id,g,unit,value,last,due})=>{
- let label=value?(unit?value+' '+unit:'בוצע'):(unit?(last?'בפעם הקודמת '+last+' '+unit:'הזנת '+(id===7?'זמן בשניות':'חזרות')):due?'היום בתעדוף':'סימון ביצוע')
- if(id===7&&!value)label=last?'סטופר · בפעם הקודמת '+last+' שניות':'פתיחת סטופר'
- return `<button class="row ${value?'done':''}" onclick="edit(${id})" aria-pressed="${!!value}"><span class="tile ${g?'alt':''}">${pose(id)}</span><span><strong>${name}</strong><small>${label}</small></span>${unit&&!value?'<span class="count">'+(id===7?svg('M3 14a9 9 0 1 0 18 0a9 9 0 1 0-18 0M10 2h4m-2 0v3m7 2 2-2m-9 9 3-4'):'＋')+'</span>':'<span class="check">'+(value?tick:'')+'</span>'}</button>`
+ let label=value?(unit?value+' '+unit:'בוצע'):(unit?(last?'בפעם הקודמת '+last+' '+unit:'הזנת '+(unit==='שניות'?'זמן בשניות':'חזרות')):due?'היום בתעדוף':'סימון ביצוע')
+ if(unit==='שניות'&&!value)label=last?'סטופר · בפעם הקודמת '+last+' שניות':'פתיחת סטופר'
+ return `<button class="row ${value?'done':''}" onclick="edit(${id})" aria-pressed="${!!value}"><span class="tile ${g?'alt':''}">${pose(id)}</span><span><strong>${name}</strong><small>${label}</small></span>${unit&&!value?'<span class="count">'+(unit==='שניות'?svg('M3 14a9 9 0 1 0 18 0a9 9 0 1 0-18 0M10 2h4m-2 0v3m7 2 2-2m-9 9 3-4'):'＋')+'</span>':'<span class="check">'+(value?tick:'')+'</span>'}</button>`
  }).join('')}`
 }
 function refresh(){
@@ -91,9 +93,9 @@ let timer,started
 function setWatch(mode){
  clearInterval(timer)
  const running=mode==='running', manual=mode==='manual', stopped=mode==='stopped'
- const hang=selected.id===7
+ const timed=selected.unit==="שניות"
  $('#editor').classList.toggle('timing',!manual)
- $('#watch').hidden=!hang
+ $('#watch').hidden=!timed
  $('#qty').readOnly=!manual
  $('#toggle').hidden=stopped
  $('#toggle').textContent=running?'עצירה':'התחלה'
@@ -139,10 +141,10 @@ function edit(id){
  $('#prev').textContent=last?'בפעם הקודמת '+last+' '+unit+' · אפשר לשמור על אותו קצב':'הפעם הראשונה שלך בתרגיל'
  $('#unit').textContent=unit
  $('#qty').value=value||last||''
- if(id===7)resetWatch()
+ if(unit==='שניות')resetWatch()
  else setWatch('manual')
  $('#editor').showModal()
- if(id!==7){$('#qty').focus();$('#qty').select()}
+ if(unit!=='שניות'){$('#qty').focus();$('#qty').select()}
 }
 function persist(next){
  try{localStorage.setItem(key,JSON.stringify(next));log=next;warn('');render();return true}
@@ -181,7 +183,7 @@ function settings(){
  <p>פתח את קובץ היומן והוסף את האירוע החוזר. בדוק שההתראה פעילה. כדי לשנות או לבטל, ערוך את הסדרה ביומן. התזכורת תופיע גם בימי מנוחה.</p></section>
  <section class="card"><h2>הנתונים שלך</h2><p>האימונים נשמרים רק כאן במכשיר. כדאי לגבות לפני מעבר לטלפון חדש או מחיקת נתוני האתר.</p>
  <button class="secondary" onclick="backup()">שמירת גיבוי</button><button class="secondary" onclick="$('#file').click()">שחזור מגיבוי</button><input hidden id="file" type="file" accept=".json,application/json" onchange="restore(this.files[0])"></section>
- <section class="card"><h2>איך נקבע האימון?</h2><p>מתחילים עם כל השמונה. תרגיל שבוצע אתמול נח היום. כשהגיע הזמן לתרגיל הוא נשאר ברשימה עד שתסמן שבוצע. אם דילגת על תרגילים, ייתכן אימון משולב.</p><p>לחיצה חוזרת מאפשרת לתקן את הסימון של היום.</p></section>`
+ <section class="card"><h2>איך נקבע האימון?</h2><p>מתחילים עם כל התרגילים. תרגיל שבוצע אתמול נח היום. כשהגיע הזמן לתרגיל הוא נשאר ברשימה עד שתסמן שבוצע. אם דילגת על תרגילים, ייתכן אימון משולב.</p><p>לחיצה חוזרת מאפשרת לתקן את הסימון של היום.</p></section>`
 }
 function download(data,type,name){
  const link=document.createElement('a')
@@ -201,18 +203,19 @@ async function restore(file){
  if(!file)return
  try{
  const data=JSON.parse(await file.text())
+ data.intervals=expandIntervals(data.intervals)
  if(data.intervals!==undefined&&!validIntervals(data.intervals))throw Error()
  if(data.version!==1||!data.log||data.log.constructor!==Object)throw Error()
  for(const [d,row] of Object.entries(data.log)){
  if(!/^[1-9]\d{4}$/.test(d)||+d>today||row.constructor!==Object)throw Error()
  for(const [id,v] of Object.entries(row)){
- if(!/^[0-7]$/.test(id)||data.log[d-1]?.[id]||(+id<4?v!==true:!Number.isInteger(v)||v<1||v>99999))throw Error()
+ if(!/^\d$/.test(id)||+id>=exercises.length||data.log[d-1]?.[id]||(+id<4?v!==true:!Number.isInteger(v)||v<1||v>99999))throw Error()
  }
  }
  if(confirm('לשחזר '+Object.keys(data.log).length+' ימי אימון במקום ההיסטוריה הקיימת?'+(data.intervals?' גם הגדרות התדירות יוחלפו.':''))&&persist(data.log)){if(data.intervals)saveIntervals(data.intervals);go(1)}
  }catch{alert('קובץ הגיבוי אינו תקין.')}
 }
-window.addEventListener('storage',e=>{if(e.key===intervalKey){const next=JSON.parse(e.newValue);if(validIntervals(next)){intervals=next;render()}}
+window.addEventListener('storage',e=>{if(e.key===intervalKey){const next=expandIntervals(JSON.parse(e.newValue));if(validIntervals(next)){intervals=next;render()}}
  if(e.key===key){$('#editor').close();log=JSON.parse(e.newValue||'{}');render()}})
 document.addEventListener('visibilitychange',refresh)
 window.addEventListener('pageshow',refresh)
