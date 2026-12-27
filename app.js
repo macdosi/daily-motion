@@ -29,7 +29,7 @@ const dateOf=d=>new Date(d*86400000)
 const format=(d,opts)=>dateOf(d).toLocaleDateString('he-IL',{timeZone:'UTC',...opts})
 const dates=()=>Object.keys(log).map(Number).filter(d=>Object.keys(log[d]).length).sort((a,b)=>b-a)
 function go(n,d){
- page=n;chosen=d;limit=30;render();window.scrollTo(0,0)
+ page=n;chosen=d;limit=30;render();$('#scroll').scrollTo(0,0)
 }
 function render(){
  $('#date').textContent=format(today,{weekday:'long',day:'numeric',month:'long'})
@@ -158,7 +158,7 @@ function save(v){
  const next={...log,[today]:row}
  if(!Object.keys(row).length)delete next[today]
  $('#editor').close()
- if(persist(next)&&v&&plan(log,today,intervals).every(x=>x.value))window.scrollTo({top:0,behavior:'smooth'})
+ if(persist(next)&&v&&plan(log,today,intervals).every(x=>x.value))$('#scroll').scrollTo({top:0,behavior:'smooth'})
 }
 $('#entry').onsubmit=e=>{e.preventDefault();if(!$('#submitEntry').disabled)save($('#qty').valueAsNumber)}
 $('#undo').onclick=()=>save(null)
@@ -222,3 +222,24 @@ window.addEventListener('pageshow',refresh)
 setInterval(refresh,15000)
 render()
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>warn('מצב לא מקוון עדיין לא זמין. נסה לפתוח שוב עם חיבור לרשת.'))
+
+// Keep the app upright on phones that report rotation but decline a native lock.
+function alignPhone(){
+ const root=document.documentElement
+ const angle=((window.orientation ?? screen.orientation?.angle ?? 0)+360)%360
+ const sideways=(angle===90||angle===270) && navigator.maxTouchPoints>0 && Math.min(screen.width,screen.height)<600
+ root.classList.toggle('turn',sideways)
+ if(!sideways)return
+ const left=angle===90
+ root.style.setProperty('--correction',left?'-90deg':'90deg')
+ root.style.setProperty('--top',left?'env(safe-area-inset-left)':'env(safe-area-inset-right)')
+ root.style.setProperty('--bottom',left?'env(safe-area-inset-right)':'env(safe-area-inset-left)')
+}
+window.addEventListener('orientationchange',alignPhone)
+window.addEventListener('resize',alignPhone)
+window.addEventListener('pageshow',alignPhone)
+screen.orientation?.addEventListener('change',alignPhone)
+alignPhone()
+if(navigator.maxTouchPoints && Math.min(screen.width,screen.height)<600){
+ screen.orientation?.lock?.('portrait-primary').catch(()=>{})
+}

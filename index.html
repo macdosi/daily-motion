@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>תנועה יומית</title>
 <style>
-*{box-sizing:border-box}body{margin:auto;background:#faf9f4;color:#163f36;max-width:580px;font:16px -apple-system,BlinkMacSystemFont,Arial,sans-serif;padding:calc(18px + env(safe-area-inset-top)) 18px calc(110px + env(safe-area-inset-bottom))}
+*{box-sizing:border-box}body{margin:0;background:#faf9f4;color:#163f36;font:16px -apple-system,BlinkMacSystemFont,Arial,sans-serif}#content{margin:auto;max-width:580px;padding:calc(18px + env(safe-area-inset-top)) 18px calc(110px + env(safe-area-inset-bottom))}
 button,input,a{font:inherit;color:inherit;touch-action:manipulation}button,a{cursor:pointer;border:0;background:none;padding:0;text-decoration:none}button:active{transform:scale(.97)}
 header,.flex,.row,nav,.week,.line{display:flex;align-items:center;gap:10px}header{font-size:22px;font-weight:750;letter-spacing:-.7px;margin:2px 0 21px}header img{border-radius:12px;width:37px}#date{margin-inline-start:auto;font-size:14px;letter-spacing:0;font-weight:500;color:#526860}
 .week,nav,.line{justify-content:space-between}.week{margin-bottom:17px;gap:3px}.week button{flex:1;border-radius:17px;display:grid;place-items:center;gap:4px;padding:7px 0;color:#60746a;font-size:13px}.week b{font-size:17px}.week i{height:5px;width:5px;border-radius:50%}.week .on,nav .on,.primary,.done .check{background:#154d41;color:white}.week .on i{background:#ffc283}.week .logged i{background:#63b79a}.week :disabled{opacity:.5;cursor:default}
@@ -20,7 +20,7 @@ nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);background:#faf9
 svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
 dialog{width:min(92%,430px);border:none;border-radius:24px;padding:24px;color:inherit;text-align:center}dialog::backdrop{background:#092e2880}dialog .line{margin-top:0}.round{width:45px;height:45px;background:#eef2ea;border-radius:50%;font-size:24px}
 input{max-width:100%;border:1px solid #ced8cf;padding:13px;border-radius:14px;background:white;text-align:center}#qty{width:48%;font-size:36px;font-weight:bold;direction:ltr}.step{justify-content:center;margin:20px auto}.primary,.secondary{display:block;text-align:center;width:100%;border-radius:15px;padding:15px;font-weight:bold;margin-top:14px}.secondary{background:#e7efe6}.card{padding:20px;background:white;border-radius:21px;margin:14px 0;line-height:1.55}.card p{margin:10px 0;color:#50695e}.record{padding:10px 0;border-bottom:1px solid #eee}.record:last-child{border:none}.record span{margin-inline-start:auto}#error{background:#ffebd9;color:#854829}#error:empty{display:none}#error{padding:12px}
-@media(max-width:365px){body{padding-inline:12px}.hero{padding:15px}nav button{font-size:12px}.row{gap:9px}}
+@media(max-width:365px){#content{padding-inline:12px}.hero{padding:15px}nav button{font-size:12px}.row{gap:9px}}
 [hidden]{display:none!important}
 #watch .primary{font-size:23px;min-height:64px}
 #watch .stop{background:#a44129}
@@ -35,10 +35,19 @@ details p{margin-top:10px}
 .frequency{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid #eee;gap:5px}
 select{font:inherit;font-size:16px;color:inherit;background:#edf5ed;padding:10px;border:0;border-radius:11px}
 .row .priority{color:#9a431c;font-weight:700}.row:has(.priority){border-color:#efc29c;background:#fffaf3}
+#frame{position:fixed;inset:0}
+#scroll{height:100%;overflow:auto;overscroll-behavior:contain}
+.turn #frame,.turn dialog{position:fixed;inset:auto;left:50%;top:50%;margin:0;transform:translate(-50%,-50%) rotate(var(--correction))}
+.turn #frame{width:100dvh;height:100dvw}
+.turn #content{padding-block:calc(18px + var(--top)) calc(110px + var(--bottom))}
+.turn nav{position:absolute;padding-bottom:calc(12px + var(--bottom))}
+.turn dialog{width:min(92dvh,430px);max-height:90dvw}
+.turn h1{font-size:clamp(24px,7dvh,32px)}
+@media(max-height:365px){.turn #content{padding-inline:12px}.turn .hero{padding:15px}.turn nav button{font-size:12px}.turn .row{gap:9px}}
 </style>
-<header><img src="icon180.png" alt="">תנועה יומית<span id="date"></span></header>
+<body><div id="frame"><div id="scroll"><div id="content"><header><img src="icon180.png" alt="">תנועה יומית<span id="date"></span></header>
 <div id="error" role="alert"></div>
-<main></main><nav></nav>
+<main></main></div></div><nav></nav></div>
 <dialog id="editor"><form id="entry">
 <div class="line"><h2 id="exercise"></h2><button type="button" class="round" onclick="editor.close()" aria-label="סגירה">×</button></div>
 <p id="prev"></p>

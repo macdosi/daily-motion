@@ -1,4 +1,4 @@
-const cacheName='daily-motion-6'
+const cacheName='daily-motion-7'
 const files=['./','index.html','planner.js','app.js','hills.svg','manifest.webmanifest','icon180.png','icon192.png','icon512.png']
 self.addEventListener('install',e=>e.waitUntil(caches.open(cacheName).then(c=>c.addAll(files))))
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
