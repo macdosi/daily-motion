@@ -79,10 +79,10 @@ function home(){
  ${preview(items)}
  ${!n?'<div class="card">היום אין תרגילים לפי זמני הביצוע והתדירות שבחרת.</div>':
  `<div class="line"><h2>התרגילים שלי</h2><small>${n-count? 'נותרו '+(n-count):'הכול בוצע ✓'}</small></div>`+
- items.map(({name,id,g,unit,value,last,due})=>{
- let label=value?(unit?value+' '+unit:'בוצע'):(unit?(last?'בפעם הקודמת '+last+' '+unit:'הזנת '+(unit==='שניות'?'זמן בשניות':'חזרות')):due?'היום בתעדוף':'סימון ביצוע')
+ items.map(({name,id,g,unit,value,last,late})=>{
+ let label=value?(unit?value+' '+unit:'בוצע'):(unit?(last?'בפעם הקודמת '+last+' '+unit:'הזנת '+(unit==='שניות'?'זמן בשניות':'חזרות')):'סימון ביצוע')
  if(unit==='שניות'&&!value)label=last?'סטופר · בפעם הקודמת '+last+' שניות':'פתיחת סטופר'
- return `<button class="row ${value?'done':''}" onclick="edit(${id})" aria-pressed="${!!value}"><span class="tile ${g?'alt':''}">${pose(id)}</span><span><strong>${name}</strong><small>${label}</small></span>${unit&&!value?'<span class="count">'+(unit==='שניות'?svg('M3 14a9 9 0 1 0 18 0a9 9 0 1 0-18 0M10 2h4m-2 0v3m7 2 2-2m-9 9 3-4'):'＋')+'</span>':'<span class="check">'+(value?tick:'')+'</span>'}</button>`
+ return `<button class="row ${value?'done':''}" onclick="edit(${id})" aria-pressed="${!!value}"><span class="tile ${g?'alt':''}">${pose(id)}</span><span><strong>${name}</strong>${late?'<small class="priority">בעדיפות · איחור של '+(late===1?'יום':late===2?'יומיים':late+' ימים')+'</small>':''}<small>${label}</small></span>${unit&&!value?'<span class="count">'+(unit==='שניות'?svg('M3 14a9 9 0 1 0 18 0a9 9 0 1 0-18 0M10 2h4m-2 0v3m7 2 2-2m-9 9 3-4'):'＋')+'</span>':'<span class="check">'+(value?tick:'')+'</span>'}</button>`
  }).join('')}`
 }
 function refresh(){

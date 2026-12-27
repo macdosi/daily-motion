@@ -9,13 +9,14 @@ function day(date = new Date()) {
 function plan(log, today, intervals=[]) {
   const dates = Object.keys(log).map(Number).filter(d=>d<=today && Object.keys(log[d]).length).sort((a,b)=>b-a)
   const first = dates.at(-1) ?? today
-  const group = (today-first)%2
   return exercises.flatMap(([name,g,unit],id)=>{
     const previous = dates.find(d=>d<today && log[d][id])
     const value = log[today]?.[id]
+    const interval=intervals[id] || ((previous-first)%2===g ? 2 : 3)
+    const late=previous==null ? 0 : today-previous-interval
     if (previous===today-1) return []
-    if (!value && previous===today-2 && (intervals[id]===3 || (!intervals[id] && g!==group))) return []
-    return [{id,name,g,unit,value,previous,last:log[previous]?.[id],due:previous!=null && today-previous>=3}]
-  })
+    if (!value && late<0) return []
+    return [{id,name,g,unit,value,previous,last:log[previous]?.[id],late:value?0:late}]
+  }).sort((a,b)=>Number(!!a.value)-Number(!!b.value)||b.late-a.late)
 }
 if(typeof module!=='undefined') module.exports={day,plan}
